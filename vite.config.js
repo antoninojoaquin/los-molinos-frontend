@@ -2,10 +2,10 @@ import process from 'node:process'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { handle, publish, signUpload } from './server/admin.js'
+import { getUsage, handle, publish, signUpload } from './server/admin.js'
 import { getSiteUrl } from './src/siteConfig.js'
 
-// En producción /api/upload-signature y /api/publish son funciones de Cloudflare (functions/api/);
+// En producción /api/upload-signature, /api/publish y /api/usage son funciones de Cloudflare (functions/api/);
 // en npm run dev las imita este plugin con la misma lógica (server/admin.js)
 function adminApi(env) {
   const route = (action) => async (req, res) => {
@@ -19,6 +19,7 @@ function adminApi(env) {
     configureServer(server) {
       server.middlewares.use('/api/upload-signature', route(signUpload))
       server.middlewares.use('/api/publish', route(publish))
+      server.middlewares.use('/api/usage', route(getUsage))
     },
   }
 }

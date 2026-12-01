@@ -102,6 +102,9 @@ export async function publish() {
   await setDoc(metaRef, { publishedAt: serverTimestamp() }, { merge: true });
 }
 
+// Uso de los planes gratuitos (sección "Uso" del panel)
+export const fetchUsage = () => callApi("/api/usage");
+
 export const MAX_IMAGE_BYTES = 5_000_000;
 
 // Subida firmada: /api/upload-signature verifica que la sesión sea de un admin y firma;
