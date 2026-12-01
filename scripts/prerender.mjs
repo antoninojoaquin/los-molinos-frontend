@@ -60,6 +60,10 @@ function sectionPage({ path, title, description, noindex = false }) {
   html = replaceTag(html, /<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${escapeHtml(description)}" />`);
   html = replaceTag(html, /<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${url}" />`);
   html = replaceTag(html, /<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${url}" />`);
+  // La vista previa al compartir (WhatsApp, Instagram) muestra el título y el texto de esta sección,
+  // no los de la portada; la imagen sigue siendo la general de la tienda
+  html = replaceTag(html, /<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${escapeHtml(title)}" />`);
+  html = replaceTag(html, /<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${escapeHtml(description)}" />`);
   // Carrito y favoritos son de cada visitante: no tienen que aparecer en Google
   if (noindex) html = html.replace("</head>", `    <meta name="robots" content="noindex" />\n  </head>`);
   return html;

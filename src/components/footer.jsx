@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { FaEnvelope, FaFacebookF, FaInstagram, FaMapMarkerAlt, FaPhoneAlt, FaWhatsapp } from "react-icons/fa";
+import { FaEnvelope, FaInstagram, FaMapMarkerAlt, FaPhoneAlt, FaWhatsapp } from "react-icons/fa";
 import Logo from "../assets/logofooter.webp";
 import { WHATSAPP_NUMBER } from "../utils/whatsapp";
 
@@ -15,7 +15,6 @@ const CONTACT = [
 
 const SOCIAL = [
   { icon: FaInstagram, label: "Instagram", href: "https://www.instagram.com/lmregionales/" },
-  { icon: FaFacebookF, label: "Facebook", href: "https://www.facebook.com/listo.elpollo.54" },
   { icon: FaWhatsapp, label: "WhatsApp", href: `https://wa.me/${WHATSAPP_NUMBER}` },
 ];
 
