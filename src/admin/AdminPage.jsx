@@ -4,6 +4,7 @@ import Logo from "../assets/logo.webp";
 import useDocumentTitle from "../hooks/useDocumentTitle";
 import { logOut, signIn } from "./api";
 import ProductManager from "./ProductManager";
+import UsagePanel from "./UsagePanel";
 import useAdmin from "./useAdmin";
 
 // El panel no tiene que aparecer en Google
@@ -112,7 +113,12 @@ export default function AdminPage() {
             </code>
           </div>
         )}
-        {status === "admin" && <ProductManager />}
+        {status === "admin" && (
+          <>
+            <ProductManager />
+            <UsagePanel />
+          </>
+        )}
       </main>
     </div>
   );
