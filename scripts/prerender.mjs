@@ -31,12 +31,42 @@ function describe(product) {
 const previewImage = (url) =>
   url?.includes("res.cloudinary.com/")
     ? url.replace("/upload/", "/upload/f_jpg,q_auto,c_pad,b_auto:border,w_1200,h_630/")
-    : `${site}/meta.png`;
+    : `${site}/og-image.jpg`;
 
 // Reemplaza una etiqueta del <head>; si no la encuentra, corta el build (mejor que publicar vistas previas rotas)
 function replaceTag(html, pattern, replacement) {
   if (!pattern.test(html)) throw new Error(`prerender: no se encontró ${pattern} en index.html`);
   return html.replace(pattern, replacement);
+}
+
+// Saca la precarga de la foto de portada: solo sirve en el inicio
+const HERO_PRELOAD = /\s*<!-- Foto de la portada:[^\n]*\r?\n\s*<link [^>]*data-hero-preload[^>]*>/;
+// La foto de portada que viene en el HTML (se pinta antes que React) también es solo del inicio
+// \r?\n: en Windows, git puede dejar index.html con saltos de línea \r\n
+const STATIC_HERO = /\s*<!-- La foto de portada ya está en el HTML:[\s\S]*?-->\r?\n([ \t]*)<div id="root"><div data-static-hero[^>]*><img [^>]*><\/div><\/div>/;
+const withoutHeroPreload = (html) =>
+  replaceTag(replaceTag(html, HERO_PRELOAD, ""), STATIC_HERO, '\n$1<div id="root"></div>');
+
+// Misma URL que pide el detalle de producto (optimizeImage(url, 1000) en src/utils/image.js):
+// precargarla hace que la foto aparezca antes
+const detailImage = (url) =>
+  url?.includes("res.cloudinary.com/") ? url.replace("/upload/", "/upload/f_auto,q_auto,w_1000,c_limit/") : url;
+
+// Páginas con su propio título, descripción y link canónico (antes todas decían ser el inicio)
+function sectionPage({ path, title, description, noindex = false }) {
+  const url = `${site}${path}`;
+  let html = withoutHeroPreload(shell);
+  html = replaceTag(html, /<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`);
+  html = replaceTag(html, /<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${escapeHtml(description)}" />`);
+  html = replaceTag(html, /<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${url}" />`);
+  html = replaceTag(html, /<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${url}" />`);
+  // La vista previa al compartir (WhatsApp, Instagram) muestra el título y el texto de esta sección,
+  // no los de la portada; la imagen sigue siendo la general de la tienda
+  html = replaceTag(html, /<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${escapeHtml(title)}" />`);
+  html = replaceTag(html, /<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${escapeHtml(description)}" />`);
+  // Carrito y favoritos son de cada visitante: no tienen que aparecer en Google
+  if (noindex) html = html.replace("</head>", `    <meta name="robots" content="noindex" />\n  </head>`);
+  return html;
 }
 
 function productPage(product) {
@@ -63,7 +93,7 @@ function productPage(product) {
     },
   };
 
-  let html = shell;
+  let html = withoutHeroPreload(shell);
   html = replaceTag(html, /<title>[^<]*<\/title>/, `<title>${title}</title>`);
   html = replaceTag(html, /<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${description}" />`);
   html = replaceTag(html, /<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${url}" />`);
@@ -74,12 +104,36 @@ function productPage(product) {
   html = replaceTag(
     html,
     /<meta property="og:image" content="[^"]*" \/>/,
-    `<meta property="og:image" content="${image}" />\n    <meta property="og:image:width" content="1200" />\n    <meta property="og:image:height" content="630" />\n    <meta property="og:image:alt" content="${escapeHtml(product.name)}" />`
+    `<meta property="og:image" content="${image}" />`
   );
+  // El ancho y alto (1200×630) ya están en index.html: la foto del producto se pide con ese tamaño
+  html = replaceTag(html, /<meta property="og:image:alt" content="[^"]*" \/>/, `<meta property="og:image:alt" content="${escapeHtml(product.name)}" />`);
   // "<" escapado para que un texto del producto no pueda cerrar el <script>
   const json = JSON.stringify(structuredData).replace(/</g, "\\u003c");
-  return html.replace("</head>", `    <script type="application/ld+json">${json}</script>\n  </head>`);
+  const preload = product.images?.[0]
+    ? `    <link rel="preload" as="image" href="${escapeHtml(detailImage(product.images[0]))}" fetchpriority="high" />\n`
+    : "";
+  return html.replace("</head>", `${preload}    <script type="application/ld+json">${json}</script>\n  </head>`);
 }
+
+// Cloudflare Pages sirve productos.html en /productos, ubicacion.html en /ubicacion, etc.
+const SECTIONS = [
+  {
+    file: "productos.html",
+    path: "/productos",
+    title: `Productos | ${SITE_NAME}`,
+    description: "Catálogo de accesorios para parrilla: sets de asador, tablas de madera, cazuelas de barro, parrillas y utensilios. Pedidos por WhatsApp en Dolores.",
+  },
+  {
+    file: "ubicacion.html",
+    path: "/ubicacion",
+    title: `Ubicación y horarios | ${SITE_NAME}`,
+    description: "Dónde estamos en Dolores, Buenos Aires, horarios de atención y cómo comprar.",
+  },
+  { file: "carrito.html", path: "/carrito", title: `Carrito | ${SITE_NAME}`, description: "Tu pedido de Los Molinos Regionales.", noindex: true },
+  { file: "favoritos.html", path: "/favoritos", title: `Favoritos | ${SITE_NAME}`, description: "Tus productos favoritos de Los Molinos Regionales.", noindex: true },
+];
+for (const section of SECTIONS) await writeFile(join(outDir, section.file), sectionPage(section));
 
 await mkdir(join(outDir, "productos"), { recursive: true });
 for (const product of products) {
@@ -98,4 +152,4 @@ const sitemap = [
 await writeFile(join(outDir, "sitemap.xml"), sitemap);
 await writeFile(join(outDir, "robots.txt"), `User-agent: *\nDisallow: /admin\n\nSitemap: ${site}/sitemap.xml\n`);
 
-console.log(`prerender: ${products.length} páginas de producto, sitemap.xml y robots.txt (${site})`);
+console.log(`prerender: ${SECTIONS.length} secciones, ${products.length} páginas de producto, sitemap.xml y robots.txt (${site})`);

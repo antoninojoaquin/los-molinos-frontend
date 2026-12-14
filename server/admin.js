@@ -72,6 +72,36 @@ export async function publish(authorization, env) {
   return { ok: true };
 }
 
+// Uso del plan gratuito de Cloudinary (sección "Uso" del panel). La API de administración necesita la
+// clave secreta, por eso se consulta desde acá y al panel llega solo el resumen.
+export async function getUsage(authorization, env) {
+  await verifyAdmin(authorization);
+  const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = env;
+  if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
+    throw new HttpError(500, "Faltan las variables de Cloudinary");
+  }
+
+  const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/usage`, {
+    headers: { authorization: `Basic ${btoa(`${CLOUDINARY_API_KEY}:${CLOUDINARY_API_SECRET}`)}` },
+  });
+  if (!response.ok) throw new HttpError(502, `Cloudinary respondió ${response.status}`);
+  const usage = await response.json();
+  return {
+    cloudinary: {
+      plan: usage.plan,
+      updatedAt: usage.last_updated,
+      credits: { used: usage.credits?.usage ?? 0, limit: usage.credits?.limit ?? 0 },
+      // Cada parte suma créditos: 1 crédito = 1 GB de tráfico, 1 GB guardado o 1000 transformaciones
+      parts: {
+        bandwidth: { bytes: usage.bandwidth?.usage ?? 0, credits: usage.bandwidth?.credits_usage ?? 0 },
+        storage: { bytes: usage.storage?.usage ?? 0, credits: usage.storage?.credits_usage ?? 0 },
+        transformations: { count: usage.transformations?.usage ?? 0, credits: usage.transformations?.credits_usage ?? 0 },
+      },
+      photos: usage.resources ?? 0,
+    },
+  };
+}
+
 // Respuesta JSON común a las funciones y al servidor de desarrollo
 export async function handle(action) {
   try {

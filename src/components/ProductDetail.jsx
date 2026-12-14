@@ -67,7 +67,8 @@ function ZoomableImage({ src, alt, grayscale }) {
         ref={containerRef}
         role="button"
         tabIndex={0}
-        aria-label={isTouch ? "Ver imagen en pantalla completa" : zoomed ? "Alejar imagen" : "Acercar imagen"}
+        // Igual al texto visible del cartelito ("Tocá para ampliar" / "Hacé clic para hacer zoom")
+        aria-label={isTouch ? "Tocá para ampliar" : zoomed ? "Alejar imagen" : "Hacé clic para hacer zoom"}
         onClick={(event) => {
           // En celular el zoom se hace en el visor a pantalla completa (pellizco, doble toque)
           if (isTouch) setViewerOpen(true);
@@ -86,10 +87,14 @@ function ZoomableImage({ src, alt, grayscale }) {
       >
         <img
           ref={imgRef}
-          src={optimizeImage(src)}
+          // 1000 px: la misma URL que precarga la página del producto (scripts/prerender.mjs).
+          // El visor a pantalla completa sigue usando la foto en calidad completa
+          src={optimizeImage(src, 1000)}
           alt={alt}
+          width="1000"
+          height="1000"
           draggable={false}
-          decoding="async"
+          fetchPriority="high"
           className={`h-full w-full object-contain origin-top-left ${zoomed ? "will-change-transform" : ""} ${grayscale ? "grayscale" : ""}`}
         />
 
@@ -113,7 +118,9 @@ function ZoomableImage({ src, alt, grayscale }) {
   );
 }
 
-export default function ProductDetail({ product, onClose }) {
+// animate: entrada animada solo al abrirlo desde el catálogo. Si se entra directo al link del producto,
+// aparece de una: se ve antes, y el navegador lo cuenta como lo primero pintado (no la grilla de fondo)
+export default function ProductDetail({ product, onClose, animate = true }) {
   const { getQuantity } = useCart();
   const closeButtonRef = useRef(null);
 
@@ -181,7 +188,7 @@ export default function ProductDetail({ product, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end md:items-center justify-center bg-black/85 md:p-6 animate-fadeIn"
+      className={`fixed inset-0 z-[60] flex items-end md:items-center justify-center bg-black/85 md:p-6 ${animate ? "animate-fadeIn" : ""}`}
       onClick={onClose}
     >
       <div
@@ -189,7 +196,7 @@ export default function ProductDetail({ product, onClose }) {
         aria-modal="true"
         aria-labelledby="product-detail-title"
         onClick={(event) => event.stopPropagation()}
-        className="relative w-full md:max-w-4xl max-h-[92dvh] md:max-h-[85vh] overflow-y-auto md:overflow-hidden bg-gray-900 rounded-t-3xl md:rounded-3xl shadow-2xl md:grid md:grid-cols-2 animate-slideUp"
+        className={`relative w-full md:max-w-4xl max-h-[92dvh] md:max-h-[85vh] overflow-y-auto md:overflow-hidden bg-stone-900 rounded-t-3xl md:rounded-3xl shadow-2xl md:grid md:grid-cols-2 ${animate ? "animate-slideUp" : ""}`}
       >
         <button
           ref={closeButtonRef}
@@ -207,7 +214,7 @@ export default function ProductDetail({ product, onClose }) {
           </div>
 
           {images.length > 1 && (
-            <div className="flex gap-2 p-2 overflow-x-auto bg-gray-950" role="group" aria-label="Fotos del producto">
+            <div className="flex gap-2 p-2 overflow-x-auto bg-stone-950" role="group" aria-label="Fotos del producto">
               {images.map((image, index) => (
                 <button
                   key={image}
@@ -231,7 +238,7 @@ export default function ProductDetail({ product, onClose }) {
         </div>
 
         <div className="flex flex-col gap-3 p-5 md:p-8 md:overflow-y-auto md:max-h-[85vh]">
-          <p className="text-orange-300 uppercase tracking-wide text-xs">
+          <p className="text-stone-400 text-sm">
             {product.category}
           </p>
 
@@ -239,18 +246,18 @@ export default function ProductDetail({ product, onClose }) {
             {product.name}
           </h2>
 
-          <p className="text-white font-extrabold text-3xl">
+          <p className="text-orange-400 font-bold text-3xl">
             {formatPrice(product.price)}
           </p>
 
           {(outOfStock || inCart > 0) && (
-            <p className="text-sm text-gray-400">
+            <p className="text-sm text-stone-400">
               {outOfStock ? "Sin stock por el momento" : `${inCart} en tu carrito`}
             </p>
           )}
 
           {product.description && (
-            <p className="text-gray-300 leading-relaxed whitespace-pre-line">
+            <p className="text-stone-300 leading-relaxed whitespace-pre-line">
               {product.description}
             </p>
           )}
@@ -268,7 +275,7 @@ export default function ProductDetail({ product, onClose }) {
 
             <button
               onClick={handleShare}
-              className="flex items-center justify-center gap-2 w-full py-2 text-sm text-gray-400 hover:text-white transition-colors cursor-pointer"
+              className="flex items-center justify-center gap-2 w-full py-2 text-sm text-stone-400 hover:text-white transition-colors cursor-pointer"
             >
               {linkCopied ? <FaCheck className="text-green-400" /> : <FaShareAlt />}
               {linkCopied ? "¡Link copiado!" : "Compartir producto"}
