@@ -18,6 +18,18 @@ function useNoIndex() {
   }, []);
 }
 
+// Los errores que se pueden resolver dicen cómo; el resto muestra el código, para poder buscar la causa
+const SIGN_IN_ERRORS = {
+  "auth/unauthorized-domain": "Esta dirección web no está autorizada en Firebase para iniciar sesión.",
+  "auth/admin-restricted-operation": "Esa cuenta de Google no está habilitada. Probá con otra.",
+  "auth/user-disabled": "Esa cuenta está deshabilitada.",
+  "auth/popup-blocked": "El navegador bloqueó la ventana de Google. Permití las ventanas emergentes y probá de nuevo.",
+  "auth/network-request-failed": "No hay conexión. Revisá internet y probá de nuevo.",
+};
+
+const getSignInError = (code) =>
+  SIGN_IN_ERRORS[code] ?? `No se pudo iniciar sesión (${code ?? "error desconocido"}). Probá de nuevo.`;
+
 function Login() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,7 +42,7 @@ function Login() {
     } catch (err) {
       // Cerrar la ventana de Google no es un error
       if (err.code !== "auth/popup-closed-by-user" && err.code !== "auth/cancelled-popup-request") {
-        setError("No se pudo iniciar sesión. Probá de nuevo.");
+        setError(getSignInError(err.code));
       }
       setBusy(false);
     }

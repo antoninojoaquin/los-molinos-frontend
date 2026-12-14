@@ -22,7 +22,11 @@ const db = getFirestore(app);
 // meta/catalog guarda cuándo se cambió algo y cuándo se publicó: así el panel sabe si hay cambios sin publicar
 const metaRef = doc(db, "meta", "catalog");
 
-export const signIn = () => signInWithPopup(auth, new GoogleAuthProvider());
+// Siempre deja elegir la cuenta: si no, Google puede usar sola la que esté abierta, aunque no sea la del panel
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
+
+export const signIn = () => signInWithPopup(auth, googleProvider);
 export const logOut = () => signOut(auth);
 
 export async function isAdmin(uid) {
