@@ -62,9 +62,23 @@ function Footer() {
         </div>
       </div>
 
-      <p className="border-t border-stone-900 py-4 text-center text-xs text-stone-400">
-        © {new Date().getFullYear()} Los Molinos Regionales
-      </p>
+      <div className="border-t border-stone-900 py-4 px-6 flex flex-col items-center gap-1 text-xs text-stone-400 sm:flex-row sm:justify-center sm:gap-3">
+        <p>© {new Date().getFullYear()} Los Molinos Regionales</p>
+        <span aria-hidden="true" className="hidden sm:inline text-stone-700">·</span>
+        {/* La firma de espanto, la misma que en la landing de bitto */}
+        <p className="flex items-center gap-1.5">
+          Hecho por
+          <a
+            href="https://espanto.ar"
+            target="_blank"
+            rel="noopener"
+            className="inline-flex min-h-11 items-center gap-1.5 font-normal text-stone-300 hover:text-white"
+          >
+            <img src="/espanto-isotipo.svg" alt="" width="14" height="15" className="h-[15px] w-[14px]" />
+            <strong className="font-semibold">espanto</strong>
+          </a>
+        </p>
+      </div>
     </footer>
   );
 }
