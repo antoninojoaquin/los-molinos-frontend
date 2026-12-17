@@ -65,9 +65,9 @@ function Footer() {
       <div className="border-t border-stone-900 py-4 px-6 flex flex-col items-center gap-1 text-xs text-stone-400 sm:flex-row sm:justify-center sm:gap-3">
         <p>© {new Date().getFullYear()} Los Molinos Regionales</p>
         <span aria-hidden="true" className="hidden sm:inline text-stone-700">·</span>
-        {/* La firma de espanto, la misma que en la landing de bitto */}
+        {/* La firma de espanto (como en la landing de bitto): dice "Sitio web" para que no parezca que espanto hace los productos */}
         <p className="flex items-center gap-1.5">
-          Hecho por
+          Sitio web por
           <a
             href="https://espanto.ar"
             target="_blank"
