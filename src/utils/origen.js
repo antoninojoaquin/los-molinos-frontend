@@ -1,10 +1,9 @@
 import { readStorage, writeStorage } from "./storage";
 
-// De dónde llegó la visita, según el ?ref= del enlace. Lo usa el community manager para saber
-// qué pedidos vienen de Instagram (el link de la bio lleva ?ref=ig) y cuáles del cartel de la
-// vidriera (el QR lleva ?ref=vidriera). Se agrega al final de los mensajes de WhatsApp.
+// De dónde llegó la visita, según el ?ref= del enlace. Por ahora solo el QR del cartel de la
+// vidriera (?ref=vidriera), para saber qué pedidos vienen de ahí. Se agrega al final de los
+// mensajes de WhatsApp. Para sumar otro origen, agregarlo acá y usar ese ?ref= en el enlace.
 const ORIGENES = {
-  ig: "Vengo de Instagram",
   vidriera: "Vengo del cartel del local",
 };
 
@@ -14,7 +13,7 @@ const DURACION_MS = 30 * 24 * 60 * 60 * 1000;
 
 // Llamarla una vez al cargar la página. Si el enlace trae un ref conocido, lo guarda (el último
 // origen reemplaza al anterior) y lo saca de la barra de direcciones, para que si la persona
-// comparte el link no le cuente a otro como venido de Instagram.
+// comparte el link no le cuente a otro como venido del cartel.
 export const guardarOrigen = () => {
   try {
     const url = new URL(window.location.href);
